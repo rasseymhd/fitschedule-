@@ -60,6 +60,12 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=...
 NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=...
 ```
 
+Newer Supabase projects label this key "publishable" instead of "anon" in
+the dashboard. If that's what your project's **Settings → API** page shows,
+set `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` instead — the app accepts either
+name. Setting neither (e.g. missing/misnamed env vars on Vercel) surfaces as
+a `Your project's URL and Key are required` error on every page at runtime.
+
 The Google Maps key needs the **Maps JavaScript API** enabled in Google
 Cloud Console. If you omit the key, the app still works — the gyms map
 shows a placeholder message and the location picker falls back to plain

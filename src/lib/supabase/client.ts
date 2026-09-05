@@ -1,13 +1,12 @@
 import { createBrowserClient } from '@supabase/ssr';
 import type { Database } from '@/lib/types';
+import { getSupabaseEnv } from './env';
 
 /**
  * Use this in Client Components ('use client').
  * Safe to call multiple times — @supabase/ssr reuses the underlying client.
  */
 export function createClient() {
-  return createBrowserClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  const { url, key } = getSupabaseEnv();
+  return createBrowserClient<Database>(url, key);
 }
