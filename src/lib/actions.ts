@@ -124,6 +124,110 @@ export async function rejectApplication(userId: string, role: 'trainer' | 'gym')
 }
 
 // ---------------------------------------------------------------------
+// ADMIN: GYMS
+// ---------------------------------------------------------------------
+export async function adminSaveGym(gymId: string | null, formData: FormData) {
+  const { supabase } = await requireAdmin();
+
+  const name = String(formData.get('name') || '').trim();
+  const location = String(formData.get('location') || '').trim();
+  const founded = parseInt(String(formData.get('founded') || '')) || null;
+  const photoUrl = String(formData.get('photo_url') || '').trim() || null;
+  const tags = String(formData.get('tags') || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const lat = parseFloat(String(formData.get('lat') || '4.1755'));
+  const lng = parseFloat(String(formData.get('lng') || '73.5093'));
+  const description = String(formData.get('description') || '').trim();
+
+  if (!name || !location) return { error: 'Gym name and location are required.' };
+
+  const payload = { name, location, founded, photo_url: photoUrl, tags, lat, lng, description };
+  const { error } = gymId
+    ? await supabase.from('gyms').update(payload).eq('id', gymId)
+    : await supabase.from('gyms').insert({ ...payload, status: 'active' as const });
+  if (error) return { error: error.message };
+
+  revalidatePath('/admin');
+  revalidatePath('/gyms');
+  return { success: true };
+}
+
+export async function adminDeleteGym(gymId: string) {
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.from('gyms').delete().eq('id', gymId);
+  if (error) return { error: error.message };
+
+  revalidatePath('/admin');
+  revalidatePath('/gyms');
+  return { success: true };
+}
+
+// ---------------------------------------------------------------------
+// ADMIN: TRAINERS
+// ---------------------------------------------------------------------
+export async function adminSaveTrainer(trainerId: string | null, formData: FormData) {
+  const { supabase } = await requireAdmin();
+
+  const name = String(formData.get('name') || '').trim();
+  const gymId = formData.get('gym_id') ? String(formData.get('gym_id')) : null;
+  const specialties = String(formData.get('specialties') || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const rate = parseFloat(String(formData.get('rate') || '0')) || 0;
+  const photoUrl = String(formData.get('photo_url') || '').trim() || null;
+  const bio = String(formData.get('bio') || '').trim();
+  const diet = String(formData.get('diet') || '').trim();
+  const scheduleRaw = String(formData.get('schedule') || '');
+
+  const schedule: ScheduleSlot[] = scheduleRaw
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [day, start, end] = line.split(',').map((s) => s.trim());
+      return { day: day || '', start: start || '', end: end || '' };
+    })
+    .filter((s) => s.day && s.start && s.end);
+
+  if (!name || specialties.length === 0) return { error: 'Name and at least one specialty are required.' };
+
+  const payload = { name, gym_id: gymId, specialties, rate, photo_url: photoUrl, bio, diet, schedule };
+  const { error } = trainerId
+    ? await supabase.from('trainers').update(payload).eq('id', trainerId)
+    : await supabase.from('trainers').insert({ ...payload, status: 'active' as const });
+  if (error) return { error: error.message };
+
+  revalidatePath('/admin');
+  revalidatePath('/trainers');
+  return { success: true };
+}
+
+export async function adminDeleteTrainer(trainerId: string) {
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.from('trainers').delete().eq('id', trainerId);
+  if (error) return { error: error.message };
+
+  revalidatePath('/admin');
+  revalidatePath('/trainers');
+  return { success: true };
+}
+
+// ---------------------------------------------------------------------
+// ADMIN: BOOKINGS
+// ---------------------------------------------------------------------
+export async function adminCancelBooking(bookingId: string) {
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.from('bookings').delete().eq('id', bookingId);
+  if (error) return { error: error.message };
+
+  revalidatePath('/admin');
+  return { success: true };
+}
+
+// ---------------------------------------------------------------------
 // TRAINER DASHBOARD
 // ---------------------------------------------------------------------
 export async function saveTrainerProfile(formData: FormData) {

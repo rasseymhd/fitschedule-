@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 
@@ -10,7 +9,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
   const supabase = createClient();
 
   async function handleSubmit(e: React.FormEvent) {
@@ -27,20 +25,18 @@ export default function LoginPage() {
 
     const { data: profile } = await supabase.from('profiles').select('*').eq('id', data.user.id).single();
 
-    router.refresh();
-    if (!profile) {
-      router.push('/');
-    } else if (profile.role === 'admin') {
-      router.push('/admin');
-    } else if ((profile.role === 'trainer' || profile.role === 'gym') && profile.status !== 'active') {
-      router.push('/pending');
-    } else if (profile.role === 'trainer') {
-      router.push('/dashboard/trainer');
-    } else if (profile.role === 'gym') {
-      router.push('/dashboard/gym');
-    } else {
-      router.push('/');
+    let destination = '/';
+    if (profile) {
+      if (profile.role === 'admin') destination = '/admin';
+      else if ((profile.role === 'trainer' || profile.role === 'gym') && profile.status !== 'active') destination = '/pending';
+      else if (profile.role === 'trainer') destination = '/dashboard/trainer';
+      else if (profile.role === 'gym') destination = '/dashboard/gym';
     }
+
+    // Full navigation rather than router.push(): guarantees a fresh request
+    // (no stale Next.js Router Cache entry from a route prefetched before
+    // login) so the destination's server components see the new session.
+    window.location.href = destination;
   }
 
   return (
