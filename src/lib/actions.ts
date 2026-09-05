@@ -1,0 +1,212 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { createClient } from '@/lib/supabase/server';
+import type { ScheduleSlot } from '@/lib/types';
+
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+function nextDateForWeekday(dayName: string): string {
+  const targetIdx = DAY_NAMES.indexOf(dayName);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diff = (targetIdx - today.getDay() + 7) % 7;
+  const d = new Date(today);
+  d.setDate(d.getDate() + diff);
+  return d.toISOString().slice(0, 10);
+}
+
+async function requireProfile() {
+  const supabase = await createClient();
+  const {
+    data: { user }
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error('Not signed in');
+  const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single();
+  if (!profile) throw new Error('Profile not found');
+  return { supabase, profile };
+}
+
+async function requireAdmin() {
+  const { supabase, profile } = await requireProfile();
+  if (profile.role !== 'admin') throw new Error('Admins only');
+  return { supabase, profile };
+}
+
+// ---------------------------------------------------------------------
+// BOOKINGS
+// ---------------------------------------------------------------------
+export async function createBooking(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user }
+  } = await supabase.auth.getUser();
+  if (!user) return { error: 'Please log in to book a session.' };
+
+  const trainerId = String(formData.get('trainer_id'));
+  const gymId = formData.get('gym_id') ? String(formData.get('gym_id')) : null;
+  const day = String(formData.get('day'));
+  const start = String(formData.get('start'));
+  const end = String(formData.get('end'));
+  const clientName = String(formData.get('client_name') || '').trim();
+  const clientContact = String(formData.get('client_contact') || '').trim();
+  const note = String(formData.get('note') || '').trim();
+
+  if (!clientName || !clientContact) return { error: 'Fill in your name and contact.' };
+
+  const { error } = await supabase.from('bookings').insert({
+    trainer_id: trainerId,
+    gym_id: gymId,
+    customer_id: user.id,
+    client_name: clientName,
+    client_contact: clientContact,
+    note,
+    day,
+    start_time: start,
+    end_time: end,
+    booking_date: nextDateForWeekday(day)
+  });
+
+  if (error) {
+    if (error.code === '23505') return { error: 'That slot was just booked by someone else. Pick another.' };
+    return { error: error.message };
+  }
+
+  revalidatePath(`/trainers/${trainerId}`);
+  return { success: true };
+}
+
+// ---------------------------------------------------------------------
+// ADMIN: VERIFICATIONS
+// ---------------------------------------------------------------------
+export async function approveTrainer(userId: string) {
+  const { supabase } = await requireAdmin();
+
+  const { data: trainer, error } = await supabase
+    .from('trainers')
+    .update({ status: 'active' })
+    .eq('owner_id', userId)
+    .select()
+    .single();
+  if (error) return { error: error.message };
+
+  await supabase.from('profiles').update({ status: 'active' }).eq('id', userId);
+  revalidatePath('/admin');
+  return { success: true, trainer };
+}
+
+export async function approveGym(userId: string) {
+  const { supabase } = await requireAdmin();
+
+  const { error } = await supabase.from('gyms').update({ status: 'active' }).eq('owner_id', userId);
+  if (error) return { error: error.message };
+
+  await supabase.from('profiles').update({ status: 'active' }).eq('id', userId);
+  revalidatePath('/admin');
+  return { success: true };
+}
+
+export async function rejectApplication(userId: string, role: 'trainer' | 'gym') {
+  const { supabase } = await requireAdmin();
+
+  const table = role === 'trainer' ? 'trainers' : 'gyms';
+  await supabase.from(table).update({ status: 'rejected' }).eq('owner_id', userId);
+  await supabase.from('profiles').update({ status: 'rejected' }).eq('id', userId);
+  revalidatePath('/admin');
+  return { success: true };
+}
+
+// ---------------------------------------------------------------------
+// TRAINER DASHBOARD
+// ---------------------------------------------------------------------
+export async function saveTrainerProfile(formData: FormData) {
+  const { supabase, profile } = await requireProfile();
+  if (profile.role !== 'trainer') return { error: 'Trainers only' };
+
+  const name = String(formData.get('name') || '').trim();
+  const gymId = formData.get('gym_id') ? String(formData.get('gym_id')) : null;
+  const specialties = String(formData.get('specialties') || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const rate = parseFloat(String(formData.get('rate') || '0')) || 0;
+  const photoUrl = String(formData.get('photo_url') || '').trim() || null;
+  const bio = String(formData.get('bio') || '').trim();
+  const diet = String(formData.get('diet') || '').trim();
+  const scheduleRaw = String(formData.get('schedule') || '');
+
+  const schedule: ScheduleSlot[] = scheduleRaw
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [day, start, end] = line.split(',').map((s) => s.trim());
+      return { day: day || '', start: start || '', end: end || '' };
+    })
+    .filter((s) => s.day && s.start && s.end);
+
+  if (!name || specialties.length === 0) return { error: 'Name and at least one specialty are required.' };
+
+  const { error } = await supabase
+    .from('trainers')
+    .update({ name, gym_id: gymId, specialties, rate, photo_url: photoUrl, bio, diet, schedule })
+    .eq('owner_id', profile.id);
+  if (error) return { error: error.message };
+
+  if (name !== profile.name) {
+    await supabase.from('profiles').update({ name }).eq('id', profile.id);
+  }
+
+  revalidatePath('/dashboard/trainer');
+  revalidatePath('/trainers');
+  return { success: true };
+}
+
+export async function saveTrainerPlans(formData: FormData) {
+  const { supabase, profile } = await requireProfile();
+  if (profile.role !== 'trainer') return { error: 'Trainers only' };
+
+  const workoutPlan = String(formData.get('workout_plan') || '').trim();
+  const mealPlan = String(formData.get('meal_plan') || '').trim();
+
+  const { error } = await supabase
+    .from('trainers')
+    .update({ workout_plan: workoutPlan, meal_plan: mealPlan })
+    .eq('owner_id', profile.id);
+  if (error) return { error: error.message };
+
+  revalidatePath('/dashboard/trainer');
+  return { success: true };
+}
+
+// ---------------------------------------------------------------------
+// GYM DASHBOARD
+// ---------------------------------------------------------------------
+export async function saveGymDetails(formData: FormData) {
+  const { supabase, profile } = await requireProfile();
+  if (profile.role !== 'gym') return { error: 'Gym accounts only' };
+
+  const name = String(formData.get('name') || '').trim();
+  const location = String(formData.get('location') || '').trim();
+  const founded = parseInt(String(formData.get('founded') || '')) || null;
+  const photoUrl = String(formData.get('photo_url') || '').trim() || null;
+  const tags = String(formData.get('tags') || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const lat = parseFloat(String(formData.get('lat') || '4.1755'));
+  const lng = parseFloat(String(formData.get('lng') || '73.5093'));
+  const description = String(formData.get('description') || '').trim();
+
+  if (!name || !location) return { error: 'Gym name and location are required.' };
+
+  const { error } = await supabase
+    .from('gyms')
+    .update({ name, location, founded, photo_url: photoUrl, tags, lat, lng, description })
+    .eq('owner_id', profile.id);
+  if (error) return { error: error.message };
+
+  revalidatePath('/dashboard/gym');
+  revalidatePath('/gyms');
+  return { success: true };
+}

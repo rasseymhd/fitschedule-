@@ -1,0 +1,84 @@
+export type UserRole = 'customer' | 'trainer' | 'gym' | 'admin';
+export type AccountStatus = 'active' | 'pending' | 'rejected';
+
+export interface Profile {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  status: AccountStatus;
+  created_at: string;
+}
+
+export interface ScheduleSlot {
+  day: string; // 'Monday' | 'Tuesday' | ...
+  start: string; // '06:00'
+  end: string; // '07:00'
+}
+
+export interface Gym {
+  id: string;
+  owner_id: string | null;
+  name: string;
+  location: string;
+  founded: number | null;
+  tags: string[];
+  description: string;
+  photo_url: string | null;
+  lat: number;
+  lng: number;
+  status: AccountStatus;
+  business_cert_url: string | null;
+  business_cert_name: string | null;
+  owner_id_card_url: string | null;
+  owner_id_card_name: string | null;
+  created_at: string;
+}
+
+export interface Trainer {
+  id: string;
+  owner_id: string | null;
+  gym_id: string | null;
+  name: string;
+  specialties: string[];
+  rate: number;
+  bio: string;
+  diet: string;
+  workout_plan: string;
+  meal_plan: string;
+  photo_url: string | null;
+  schedule: ScheduleSlot[];
+  status: AccountStatus;
+  cert_url: string | null;
+  cert_name: string | null;
+  created_at: string;
+}
+
+export interface Booking {
+  id: string;
+  trainer_id: string;
+  gym_id: string | null;
+  customer_id: string | null;
+  client_name: string;
+  client_contact: string;
+  note: string;
+  day: string;
+  start_time: string;
+  end_time: string;
+  booking_date: string; // ISO date
+  created_at: string;
+}
+
+/** Minimal Database type for @supabase/ssr's generics. Extend with
+ *  `supabase gen types typescript` for full type-safety once your
+ *  project is live. */
+export interface Database {
+  public: {
+    Tables: {
+      profiles: { Row: Profile; Insert: Partial<Profile>; Update: Partial<Profile> };
+      gyms: { Row: Gym; Insert: Partial<Gym>; Update: Partial<Gym> };
+      trainers: { Row: Trainer; Insert: Partial<Trainer>; Update: Partial<Trainer> };
+      bookings: { Row: Booking; Insert: Partial<Booking>; Update: Partial<Booking> };
+    };
+  };
+}
