@@ -110,8 +110,15 @@ export async function rejectApplication(userId: string, role: 'trainer' | 'gym')
   const { supabase } = await requireAdmin();
 
   const table = role === 'trainer' ? 'trainers' : 'gyms';
-  await supabase.from(table).update({ status: 'rejected' }).eq('owner_id', userId);
-  await supabase.from('profiles').update({ status: 'rejected' }).eq('id', userId);
+  const { error } = await supabase.from(table).update({ status: 'rejected' }).eq('owner_id', userId);
+  if (error) return { error: error.message };
+
+  const { error: profileError } = await supabase
+    .from('profiles')
+    .update({ status: 'rejected' })
+    .eq('id', userId);
+  if (profileError) return { error: profileError.message };
+
   revalidatePath('/admin');
   return { success: true };
 }

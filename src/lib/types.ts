@@ -1,22 +1,22 @@
 export type UserRole = 'customer' | 'trainer' | 'gym' | 'admin';
 export type AccountStatus = 'active' | 'pending' | 'rejected';
 
-export interface Profile {
+export type Profile = {
   id: string;
   name: string;
   email: string;
   role: UserRole;
   status: AccountStatus;
   created_at: string;
-}
+};
 
-export interface ScheduleSlot {
+export type ScheduleSlot = {
   day: string; // 'Monday' | 'Tuesday' | ...
   start: string; // '06:00'
   end: string; // '07:00'
-}
+};
 
-export interface Gym {
+export type Gym = {
   id: string;
   owner_id: string | null;
   name: string;
@@ -33,9 +33,9 @@ export interface Gym {
   owner_id_card_url: string | null;
   owner_id_card_name: string | null;
   created_at: string;
-}
+};
 
-export interface Trainer {
+export type Trainer = {
   id: string;
   owner_id: string | null;
   gym_id: string | null;
@@ -52,9 +52,9 @@ export interface Trainer {
   cert_url: string | null;
   cert_name: string | null;
   created_at: string;
-}
+};
 
-export interface Booking {
+export type Booking = {
   id: string;
   trainer_id: string;
   gym_id: string | null;
@@ -67,7 +67,7 @@ export interface Booking {
   end_time: string;
   booking_date: string; // ISO date
   created_at: string;
-}
+};
 
 /** Minimal Database type for @supabase/ssr's generics. Extend with
  *  `supabase gen types typescript` for full type-safety once your
@@ -75,10 +75,44 @@ export interface Booking {
 export interface Database {
   public: {
     Tables: {
-      profiles: { Row: Profile; Insert: Partial<Profile>; Update: Partial<Profile> };
-      gyms: { Row: Gym; Insert: Partial<Gym>; Update: Partial<Gym> };
-      trainers: { Row: Trainer; Insert: Partial<Trainer>; Update: Partial<Trainer> };
-      bookings: { Row: Booking; Insert: Partial<Booking>; Update: Partial<Booking> };
+      profiles: {
+        Row: Profile;
+        Insert: Partial<Profile>;
+        Update: Partial<Profile>;
+        Relationships: [];
+      };
+      gyms: {
+        Row: Gym;
+        Insert: Partial<Gym>;
+        Update: Partial<Gym>;
+        Relationships: [];
+      };
+      trainers: {
+        Row: Trainer;
+        Insert: Partial<Trainer>;
+        Update: Partial<Trainer>;
+        Relationships: [];
+      };
+      bookings: {
+        Row: Booking;
+        Insert: Partial<Booking>;
+        Update: Partial<Booking>;
+        Relationships: [];
+      };
     };
+    Views: {
+      trainer_booked_slots: {
+        Row: {
+          trainer_id: string;
+          day: string;
+          start_time: string;
+          booking_date: string;
+        };
+        Relationships: [];
+      };
+    };
+    Functions: {};
+    Enums: {};
+    CompositeTypes: {};
   };
 }
