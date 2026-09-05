@@ -85,6 +85,13 @@ begin
       else 'active'
     end)::public.account_status
   );
+
+  -- Auto-confirm the email so the "Confirm email" setting (Authentication >
+  -- Sign In / Providers > Email in the dashboard), if left on, never blocks
+  -- a fresh signup from logging in — GoTrue's password grant only checks
+  -- email_confirmed_at IS NOT NULL.
+  update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()) where id = new.id;
+
   return new;
 end;
 $$;
