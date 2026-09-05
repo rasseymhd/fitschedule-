@@ -25,13 +25,34 @@ create table public.profiles (
 
 alter table public.profiles enable row level security;
 
+-- SECURITY DEFINER helper for "is the current user an admin?" checks used
+-- by policies below. A plain `exists (select 1 from public.profiles ...)`
+-- inline in a policy on profiles (or on any table whose policy this helper
+-- replaces) re-triggers profiles' own RLS policies on evaluation, which
+-- causes "infinite recursion detected in policy for relation profiles" —
+-- this hit *every* read that had to evaluate the admin branch, including
+-- anonymous browsing of gyms/trainers, since Postgres ORs together all
+-- applicable SELECT policies. A SECURITY DEFINER function bypasses RLS
+-- internally, breaking the recursion.
+create function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles where id = auth.uid() and role = 'admin'
+  );
+$$;
+
 create policy "profiles: read own row"
   on public.profiles for select
   using (auth.uid() = id);
 
 create policy "profiles: admins read all"
   on public.profiles for select
-  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+  using (public.is_admin());
 
 create policy "profiles: update own row"
   on public.profiles for update
@@ -39,7 +60,7 @@ create policy "profiles: update own row"
 
 create policy "profiles: admins update all"
   on public.profiles for update
-  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+  using (public.is_admin());
 
 -- Auto-create a profile row whenever someone signs up via Supabase Auth.
 -- `role` and `name` are passed in through the signUp() call's
@@ -56,10 +77,13 @@ begin
     coalesce(new.raw_user_meta_data->>'name', new.email),
     new.email,
     coalesce((new.raw_user_meta_data->>'role')::public.user_role, 'customer'),
-    case
+    -- plpgsql resolves this CASE as plain `text`; Postgres won't implicitly
+    -- cast a known `text` value into the account_status enum on insert, so
+    -- the cast must be explicit (unlike an inline unknown-typed literal).
+    (case
       when coalesce(new.raw_user_meta_data->>'role', 'customer') in ('trainer','gym') then 'pending'
       else 'active'
-    end
+    end)::public.account_status
   );
   return new;
 end;
@@ -108,7 +132,7 @@ create policy "gyms: owner reads own row"
 
 create policy "gyms: admins read all"
   on public.gyms for select
-  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+  using (public.is_admin());
 
 create policy "gyms: owner applies (insert own row once)"
   on public.gyms for insert
@@ -116,7 +140,7 @@ create policy "gyms: owner applies (insert own row once)"
 
 create policy "gyms: admins insert any"
   on public.gyms for insert
-  with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+  with check (public.is_admin());
 
 create policy "gyms: owner updates own row"
   on public.gyms for update
@@ -124,11 +148,11 @@ create policy "gyms: owner updates own row"
 
 create policy "gyms: admins update all"
   on public.gyms for update
-  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+  using (public.is_admin());
 
 create policy "gyms: admins delete"
   on public.gyms for delete
-  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+  using (public.is_admin());
 
 
 -- ---------------------------------------------------------------------
@@ -169,7 +193,7 @@ create policy "trainers: owner reads own row"
 
 create policy "trainers: admins read all"
   on public.trainers for select
-  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+  using (public.is_admin());
 
 create policy "trainers: owner applies (insert own row once)"
   on public.trainers for insert
@@ -177,7 +201,7 @@ create policy "trainers: owner applies (insert own row once)"
 
 create policy "trainers: admins insert any"
   on public.trainers for insert
-  with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+  with check (public.is_admin());
 
 create policy "trainers: owner updates own row"
   on public.trainers for update
@@ -185,11 +209,11 @@ create policy "trainers: owner updates own row"
 
 create policy "trainers: admins update all"
   on public.trainers for update
-  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+  using (public.is_admin());
 
 create policy "trainers: admins delete"
   on public.trainers for delete
-  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+  using (public.is_admin());
 
 
 -- ---------------------------------------------------------------------
@@ -229,11 +253,11 @@ create policy "bookings: trainer reads bookings against them"
 
 create policy "bookings: admins read all"
   on public.bookings for select
-  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+  using (public.is_admin());
 
 create policy "bookings: admins delete (cancel)"
   on public.bookings for delete
-  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+  using (public.is_admin());
 
 create policy "bookings: trainer cancels own booking"
   on public.bookings for delete
@@ -286,7 +310,7 @@ create policy "verification-docs: admins read all"
   on storage.objects for select
   using (
     bucket_id = 'verification-docs'
-    and exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
+    and public.is_admin()
   );
 
 -- Gym/trainer public photos (headshots, gym photos) — separate public bucket.
