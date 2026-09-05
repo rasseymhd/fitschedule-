@@ -8,14 +8,17 @@ import {
   adminDeleteGym,
   adminSaveTrainer,
   adminDeleteTrainer,
-  adminCancelBooking
+  adminCancelBooking,
+  adminUpdateUserRole
 } from '@/lib/actions';
 import { useToast } from '@/components/ToastProvider';
 import LocationPicker from '@/components/LocationPicker';
 import VerifyActions from '@/components/VerifyActions';
-import type { ScheduleSlot } from '@/lib/types';
+import type { ScheduleSlot, UserRole } from '@/lib/types';
 
-type Pane = 'overview' | 'verifications' | 'gyms' | 'trainers' | 'bookings';
+type Pane = 'overview' | 'verifications' | 'gyms' | 'trainers' | 'bookings' | 'users';
+
+const ROLES: UserRole[] = ['customer', 'trainer', 'gym', 'admin'];
 
 function isImagePath(path: string | null) {
   if (!path) return false;
@@ -29,7 +32,9 @@ export default function AdminConsole({
   gymCards,
   gyms,
   trainers,
-  bookings
+  bookings,
+  users,
+  currentUserId
 }: {
   stats: { gymCount: number; trainerCount: number; bookingCount: number; upcomingCount: number };
   recentBookings: any[];
@@ -38,6 +43,8 @@ export default function AdminConsole({
   gyms: any[];
   trainers: any[];
   bookings: any[];
+  users: any[];
+  currentUserId: string;
 }) {
   const [pane, setPane] = useState<Pane>('overview');
   const [isPending, startTransition] = useTransition();
@@ -107,6 +114,16 @@ export default function AdminConsole({
     });
   }
 
+  function changeUserRole(userId: string, newRole: UserRole) {
+    if (userId === currentUserId && newRole !== 'admin') {
+      if (!confirm("This changes your own account and you'll lose admin access. Continue?")) return;
+    }
+    startTransition(async () => {
+      const res = await adminUpdateUserRole(userId, newRole);
+      toast(res.error ? res.error : 'Role updated');
+    });
+  }
+
   return (
     <div className="admin-shell">
       <div className="admin-nav">
@@ -115,6 +132,7 @@ export default function AdminConsole({
         <button className={pane === 'gyms' ? 'active' : ''} onClick={() => setPane('gyms')}>Gyms</button>
         <button className={pane === 'trainers' ? 'active' : ''} onClick={() => setPane('trainers')}>Trainers</button>
         <button className={pane === 'bookings' ? 'active' : ''} onClick={() => setPane('bookings')}>Bookings</button>
+        <button className={pane === 'users' ? 'active' : ''} onClick={() => setPane('users')}>Users</button>
       </div>
 
       <div className="admin-content">
@@ -356,6 +374,40 @@ export default function AdminConsole({
                   </tr>
                 ))}
                 {bookings.length === 0 && <tr><td colSpan={7} className="empty-note">No bookings yet.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {pane === 'users' && (
+          <div>
+            <div style={{ color: 'var(--ink-faint)', fontSize: 13, marginBottom: 18 }}>
+              Every registered account. Change a user&apos;s access type below — customers can be promoted to
+              trainer, gym, or admin at any time.
+            </div>
+            <table className="admin-table">
+              <thead><tr><th>Name</th><th>Email</th><th>Access</th><th>Status</th><th>Joined</th></tr></thead>
+              <tbody>
+                {users.map((u) => (
+                  <tr key={u.id}>
+                    <td>{u.name}{u.id === currentUserId && <span className="role-pill" style={{ marginLeft: 8 }}>You</span>}</td>
+                    <td>{u.email}</td>
+                    <td>
+                      <select
+                        value={u.role}
+                        disabled={isPending}
+                        onChange={(e) => changeUserRole(u.id, e.target.value as UserRole)}
+                      >
+                        {ROLES.map((r) => (
+                          <option key={r} value={r}>{r[0].toUpperCase() + r.slice(1)}</option>
+                        ))}
+                      </select>
+                    </td>
+                    <td>{u.status}</td>
+                    <td>{new Date(u.created_at).toLocaleDateString()}</td>
+                  </tr>
+                ))}
+                {users.length === 0 && <tr><td colSpan={5} className="empty-note">No users yet.</td></tr>}
               </tbody>
             </table>
           </div>

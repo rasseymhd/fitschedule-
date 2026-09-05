@@ -228,6 +228,48 @@ export async function adminCancelBooking(bookingId: string) {
 }
 
 // ---------------------------------------------------------------------
+// ADMIN: USERS
+// ---------------------------------------------------------------------
+export async function adminUpdateUserRole(userId: string, newRole: 'customer' | 'trainer' | 'gym' | 'admin') {
+  const { supabase } = await requireAdmin();
+
+  const { data: targetProfile } = await supabase.from('profiles').select('*').eq('id', userId).single();
+  if (!targetProfile) return { error: 'User not found.' };
+
+  const { error } = await supabase.from('profiles').update({ role: newRole, status: 'active' }).eq('id', userId);
+  if (error) return { error: error.message };
+
+  // Trainer/gym dashboards look up their row by owner_id — if this user has
+  // never had one (e.g. they were a customer), create a minimal one now so
+  // the role change actually grants a working dashboard instead of leaving
+  // them stuck on the pending-review screen.
+  if (newRole === 'trainer') {
+    const { data: existing } = await supabase.from('trainers').select('id').eq('owner_id', userId).maybeSingle();
+    if (existing) {
+      await supabase.from('trainers').update({ status: 'active' }).eq('id', existing.id);
+    } else {
+      const { error: insertError } = await supabase
+        .from('trainers')
+        .insert({ owner_id: userId, name: targetProfile.name, status: 'active' as const });
+      if (insertError) return { error: insertError.message };
+    }
+  } else if (newRole === 'gym') {
+    const { data: existing } = await supabase.from('gyms').select('id').eq('owner_id', userId).maybeSingle();
+    if (existing) {
+      await supabase.from('gyms').update({ status: 'active' }).eq('id', existing.id);
+    } else {
+      const { error: insertError } = await supabase
+        .from('gyms')
+        .insert({ owner_id: userId, name: targetProfile.name, location: 'Unknown', status: 'active' as const });
+      if (insertError) return { error: insertError.message };
+    }
+  }
+
+  revalidatePath('/admin');
+  return { success: true };
+}
+
+// ---------------------------------------------------------------------
 // TRAINER DASHBOARD
 // ---------------------------------------------------------------------
 export async function saveTrainerProfile(formData: FormData) {

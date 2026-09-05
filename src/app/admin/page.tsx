@@ -28,7 +28,8 @@ export default async function AdminPage() {
     { data: pendingGyms },
     { data: allGyms },
     { data: allTrainers },
-    { data: allBookings }
+    { data: allBookings },
+    { data: allUsers }
   ] = await Promise.all([
     supabase.from('gyms').select('*', { count: 'exact', head: true }).eq('status', 'active'),
     supabase.from('trainers').select('*', { count: 'exact', head: true }).eq('status', 'active'),
@@ -56,7 +57,8 @@ export default async function AdminPage() {
     supabase
       .from('bookings')
       .select('*, trainer:trainers(name), gym:gyms(name)')
-      .order('booking_date', { ascending: false })
+      .order('booking_date', { ascending: false }),
+    supabase.from('profiles').select('*').order('created_at', { ascending: false })
   ]);
 
   const trainerCards = await Promise.all(
@@ -97,6 +99,8 @@ export default async function AdminPage() {
         gyms={allGyms ?? []}
         trainers={allTrainers ?? []}
         bookings={allBookings ?? []}
+        users={allUsers ?? []}
+        currentUserId={profile.id}
       />
     </div>
   );

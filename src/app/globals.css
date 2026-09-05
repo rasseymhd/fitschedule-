@@ -171,6 +171,8 @@ section.block { padding: 64px 0; border-bottom: 1px solid var(--line); }
 .admin-table { width: 100%; border-collapse: collapse; }
 .admin-table th { text-align: left; font-size: 11px; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.05em; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .admin-table td { padding: 12px; font-size: 13px; border-bottom: 1px solid var(--line); color: var(--ink-dim); vertical-align: top; }
+.admin-table select { background: var(--panel-2); border: 1px solid var(--line); color: var(--ink); padding: 6px 10px; border-radius: var(--radius-sm); font-family: 'Inter', sans-serif; font-size: 13px; cursor: pointer; }
+.admin-table select:focus { outline: none; border-color: var(--neon); }
 .row-actions { display: flex; gap: 6px; }
 .icon-btn { background: none; border: 1px solid var(--line); color: var(--ink-dim); width: 28px; height: 28px; border-radius: var(--radius-sm); cursor: pointer; font-size: 13px; }
 .icon-btn:hover { border-color: #FF6B4A; color: #FF6B4A; }
