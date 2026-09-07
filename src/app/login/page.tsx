@@ -59,11 +59,6 @@ export default function LoginPage() {
         <div className="auth-switch">
           New here? <Link href="/register">Create an account</Link>
         </div>
-        <div className="auth-hint">
-          After running <code>supabase/schema.sql</code>, promote a user to admin with:
-          <br />
-          <code>update profiles set role=&apos;admin&apos;, status=&apos;active&apos; where email=&apos;you@example.com&apos;;</code>
-        </div>
       </div>
     </div>
   );
