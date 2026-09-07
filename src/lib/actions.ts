@@ -187,8 +187,8 @@ export async function adminSaveTrainer(trainerId: string | null, formData: FormD
     .map((l) => l.trim())
     .filter(Boolean)
     .map((line) => {
-      const [day, start, end] = line.split(',').map((s) => s.trim());
-      return { day: day || '', start: start || '', end: end || '' };
+      const [day, start, end, specialty] = line.split(',').map((s) => s.trim());
+      return { day: day || '', start: start || '', end: end || '', specialty: specialty || undefined };
     })
     .filter((s) => s.day && s.start && s.end);
 
@@ -293,8 +293,8 @@ export async function saveTrainerProfile(formData: FormData) {
     .map((l) => l.trim())
     .filter(Boolean)
     .map((line) => {
-      const [day, start, end] = line.split(',').map((s) => s.trim());
-      return { day: day || '', start: start || '', end: end || '' };
+      const [day, start, end, specialty] = line.split(',').map((s) => s.trim());
+      return { day: day || '', start: start || '', end: end || '', specialty: specialty || undefined };
     })
     .filter((s) => s.day && s.start && s.end);
 

@@ -315,12 +315,14 @@ export default function AdminConsole({
                   <div className="form-row full"><label>Bio</label><textarea name="bio" rows={2} defaultValue={editingTrainer?.bio ?? ''} placeholder="Short bio / certifications" /></div>
                   <div className="form-row full"><label>Diet plan philosophy</label><textarea name="diet" rows={2} defaultValue={editingTrainer?.diet ?? ''} placeholder="e.g. High protein, low processed sugar, tailored per client goal" /></div>
                   <div className="form-row full">
-                    <label>Weekly schedule (day, start, end — one per line)</label>
+                    <label>Weekly schedule (day, start, end, specialty — one per line; specialty optional)</label>
                     <textarea
                       name="schedule"
                       rows={4}
-                      defaultValue={(editingTrainer?.schedule ?? []).map((s: ScheduleSlot) => `${s.day}, ${s.start}, ${s.end}`).join('\n')}
-                      placeholder={'Monday, 06:00, 07:00\nMonday, 17:00, 18:00\nWednesday, 06:00, 07:00'}
+                      defaultValue={(editingTrainer?.schedule ?? [])
+                        .map((s: ScheduleSlot) => `${s.day}, ${s.start}, ${s.end}${s.specialty ? `, ${s.specialty}` : ''}`)
+                        .join('\n')}
+                      placeholder={'Monday, 06:00, 07:00, Strength\nMonday, 17:00, 18:00, Strength\nWednesday, 06:00, 07:00, Cardio'}
                     />
                   </div>
                 </div>

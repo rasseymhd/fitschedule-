@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useMemo, useState, useTransition } from 'react';
 import { createBooking } from '@/lib/actions';
 import { useToast } from '@/components/ToastProvider';
 import type { ScheduleSlot } from '@/lib/types';
@@ -15,11 +15,23 @@ interface Props {
 }
 
 export default function BookingForm({ trainerId, gymId, schedule, bookedKeys }: Props) {
+  const [specialtyFilter, setSpecialtyFilter] = useState('All');
   const [picked, setPicked] = useState<ScheduleSlot | null>(null);
   const [isPending, startTransition] = useTransition();
   const toast = useToast();
 
-  const sorted = [...schedule].sort((a, b) => DAY_ORDER.indexOf(a.day) - DAY_ORDER.indexOf(b.day));
+  const specialties = useMemo(() => {
+    const set = new Set<string>();
+    schedule.forEach((s) => s.specialty && set.add(s.specialty));
+    return Array.from(set).sort();
+  }, [schedule]);
+
+  const sorted = useMemo(
+    () => [...schedule].sort((a, b) => DAY_ORDER.indexOf(a.day) - DAY_ORDER.indexOf(b.day)),
+    [schedule]
+  );
+
+  const filtered = specialtyFilter === 'All' ? sorted : sorted.filter((s) => s.specialty === specialtyFilter);
 
   function handleSubmit(formData: FormData) {
     if (!picked) {
@@ -48,17 +60,39 @@ export default function BookingForm({ trainerId, gymId, schedule, bookedKeys }: 
       <p style={{ fontSize: 13, color: 'var(--ink-faint)', margin: '0 0 14px' }}>
         Tap an open slot to start your booking.
       </p>
+
+      {specialties.length > 1 && (
+        <div className="filter-row" style={{ marginBottom: 18 }}>
+          {['All', ...specialties].map((s) => (
+            <button
+              key={s}
+              className={`chip${specialtyFilter === s ? ' active' : ''}`}
+              onClick={() => setSpecialtyFilter(s)}
+              type="button"
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
+
       <table className="sched-table">
         <thead>
-          <tr><th>Day</th><th>Time</th><th></th></tr>
+          <tr>
+            <th>Day</th>
+            <th>Time</th>
+            {specialties.length > 0 && <th>Specialty</th>}
+            <th></th>
+          </tr>
         </thead>
         <tbody>
-          {sorted.map((s, i) => {
+          {filtered.map((s, i) => {
             const booked = bookedKeys.has(`${s.day}|${s.start}`);
             return (
               <tr key={i} className={booked ? 'booked' : ''}>
                 <td>{s.day}</td>
                 <td>{s.start} – {s.end}</td>
+                {specialties.length > 0 && <td>{s.specialty || '—'}</td>}
                 <td>
                   <button
                     className="slot-btn"
@@ -71,8 +105,8 @@ export default function BookingForm({ trainerId, gymId, schedule, bookedKeys }: 
               </tr>
             );
           })}
-          {sorted.length === 0 && (
-            <tr><td colSpan={3} className="empty-note">No slots published yet.</td></tr>
+          {filtered.length === 0 && (
+            <tr><td colSpan={specialties.length > 0 ? 4 : 3} className="empty-note">No slots published yet.</td></tr>
           )}
         </tbody>
       </table>
@@ -81,7 +115,10 @@ export default function BookingForm({ trainerId, gymId, schedule, bookedKeys }: 
         <div style={{ marginTop: 26, borderTop: '1px solid var(--line)', paddingTop: 22 }}>
           <h4 style={{ fontSize: 16, marginBottom: 16 }}>Confirm your session</h4>
           <div className="slot-picked">
-            <span><b>{picked.day}</b>, {picked.start} – {picked.end}</span>
+            <span>
+              <b>{picked.day}</b>, {picked.start} – {picked.end}
+              {picked.specialty ? ` · ${picked.specialty}` : ''}
+            </span>
             <button className="icon-btn" onClick={() => setPicked(null)} title="Change slot">&times;</button>
           </div>
           <form action={handleSubmit}>

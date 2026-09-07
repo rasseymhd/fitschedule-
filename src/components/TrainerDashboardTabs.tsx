@@ -21,7 +21,9 @@ export default function TrainerDashboardTabs({
   const [isPending, startTransition] = useTransition();
   const toast = useToast();
 
-  const scheduleText = trainer.schedule.map((s: ScheduleSlot) => `${s.day}, ${s.start}, ${s.end}`).join('\n');
+  const scheduleText = trainer.schedule
+    .map((s: ScheduleSlot) => `${s.day}, ${s.start}, ${s.end}${s.specialty ? `, ${s.specialty}` : ''}`)
+    .join('\n');
 
   function submitProfile(formData: FormData) {
     startTransition(async () => {
@@ -62,8 +64,8 @@ export default function TrainerDashboardTabs({
               <div className="form-row full"><label>Bio</label><textarea name="bio" rows={2} defaultValue={trainer.bio} /></div>
               <div className="form-row full"><label>Diet plan philosophy (shown on your public profile)</label><textarea name="diet" rows={2} defaultValue={trainer.diet} /></div>
               <div className="form-row full">
-                <label>Weekly schedule (day, start, end — one per line)</label>
-                <textarea name="schedule" rows={4} defaultValue={scheduleText} placeholder={'Monday, 06:00, 07:00\nWednesday, 06:00, 07:00'} />
+                <label>Weekly schedule (day, start, end, specialty — one per line; specialty optional)</label>
+                <textarea name="schedule" rows={4} defaultValue={scheduleText} placeholder={'Monday, 06:00, 07:00, Strength\nWednesday, 06:00, 07:00, Strength'} />
               </div>
             </div>
             <button className="btn btn-neon btn-sm" style={{ marginTop: 6 }} disabled={isPending}>Save profile</button>

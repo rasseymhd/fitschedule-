@@ -106,7 +106,11 @@ export default function TrainerCalendar({ schedule, bookings }: { schedule: Sche
               const bookingOnThisDate = selectedDetail.dayBookings.find((b) => b.start_time === s.start);
               return (
                 <div key={i} className={`slot-row${isBooked ? ' is-booked' : ''}`}>
-                  <span>{s.start} – {s.end}{bookingOnThisDate ? ` · ${bookingOnThisDate.client_name}` : ''}</span>
+                  <span>
+                    {s.start} – {s.end}
+                    {s.specialty ? ` · ${s.specialty}` : ''}
+                    {bookingOnThisDate ? ` · ${bookingOnThisDate.client_name}` : ''}
+                  </span>
                   <span className={isBooked ? 'tag-booked' : 'tag-open'}>{isBooked ? 'Booked' : 'Open'}</span>
                 </div>
               );

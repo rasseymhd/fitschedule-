@@ -14,6 +14,7 @@ export type ScheduleSlot = {
   day: string; // 'Monday' | 'Tuesday' | ...
   start: string; // '06:00'
   end: string; // '07:00'
+  specialty?: string; // which of the trainer's specialties this session is for
 };
 
 export type Gym = {
