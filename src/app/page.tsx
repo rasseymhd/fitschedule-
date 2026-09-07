@@ -21,7 +21,7 @@ export default async function HomePage() {
             <div className="eyebrow">Malé · Hulhumalé · Villimalé</div>
             <h1>Every gym. Every coach. One booking.</h1>
             <p className="lede">
-              FitnessCh puts every partner gym and personal trainer on one page. Compare specialties,
+              FitSchedule puts every partner gym and personal trainer on one page. Compare specialties,
               check schedules, read the diet plans, and lock in a session without a single phone call.
             </p>
             <div className="hero-cta">
@@ -40,7 +40,7 @@ export default async function HomePage() {
       <section className="block">
         <div className="wrap">
           <div className="block-head">
-            <div><h2>Featured Trainers</h2><p>A few of the coaches on FitnessCh.</p></div>
+            <div><h2>Featured Trainers</h2><p>A few of the coaches on FitSchedule.</p></div>
             <Link href="/trainers" className="btn btn-outline btn-sm">View all</Link>
           </div>
           <div className="trainer-grid">

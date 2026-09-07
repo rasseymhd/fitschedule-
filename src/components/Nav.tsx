@@ -27,7 +27,7 @@ export default function Nav({ profile }: { profile: Profile | null }) {
     <header>
       <div className="topbar">
         <Link href="/" className="logo">
-          Fitness<span>Ch</span>
+          Fit<span>Schedule</span>
         </Link>
         <nav className="main">
           <Link href="/" className={isActive('/') ? 'active' : ''}>Home</Link>

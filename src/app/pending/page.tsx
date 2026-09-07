@@ -15,7 +15,7 @@ export default async function PendingPage() {
         <div className="icon">{isRejected ? '✕' : '⏳'}</div>
         <h2>{isRejected ? 'Application not approved' : 'Your application is under review'}</h2>
         <p>
-          Thanks for registering as a {roleLabel} with FitnessCh, {profile.name}.{' '}
+          Thanks for registering as a {roleLabel} with FitSchedule, {profile.name}.{' '}
           {isRejected
             ? 'An admin reviewed your submitted documents and this application was not approved. You can contact support for details.'
             : "An admin will review your submitted documents shortly. You'll get full dashboard access as soon as it's approved."}
