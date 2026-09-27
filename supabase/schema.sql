@@ -262,6 +262,15 @@ create policy "bookings: admins read all"
   on public.bookings for select
   using (public.is_admin());
 
+create policy "bookings: gym reads bookings at their gym"
+  on public.bookings for select
+  using (
+    exists (
+      select 1 from public.gyms g
+      where g.id = bookings.gym_id and g.owner_id = auth.uid()
+    )
+  );
+
 create policy "bookings: admins delete (cancel)"
   on public.bookings for delete
   using (public.is_admin());
