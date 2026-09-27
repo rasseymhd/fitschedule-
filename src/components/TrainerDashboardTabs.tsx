@@ -17,7 +17,7 @@ export default function TrainerDashboardTabs({
   gyms: { id: string; name: string }[];
   bookings: { day: string; start_time: string; booking_date: string; client_name: string }[];
 }) {
-  const [pane, setPane] = useState<Pane>('profile');
+  const [pane, setPane] = useState<Pane>('calendar');
   const [isPending, startTransition] = useTransition();
   const toast = useToast();
 
