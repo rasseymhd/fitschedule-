@@ -32,14 +32,17 @@ export default async function GymDashboardPage() {
         </div>
       </div>
 
-      <div className="stat-strip">
-        <div className="card stat-box"><div className="n">{trainerList.length}</div><div className="l">Trainers</div></div>
-        <div className="card stat-box"><div className="n">{specialties.length}</div><div className="l">Specialties offered</div></div>
-        <div className="card stat-box"><div className="n">{customerCount}</div><div className="l">Unique customers</div></div>
-        <div className="card stat-box"><div className="n">{bookingCount ?? 0}</div><div className="l">Total bookings</div></div>
-      </div>
-
-      <GymDashboardTabs gym={gym} trainers={trainerList} specialties={specialties} />
+      <GymDashboardTabs
+        gym={gym}
+        trainers={trainerList}
+        specialties={specialties}
+        stats={{
+          trainerCount: trainerList.length,
+          specialtyCount: specialties.length,
+          customerCount,
+          bookingCount: bookingCount ?? 0
+        }}
+      />
     </div>
   );
 }
