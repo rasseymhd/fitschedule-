@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
-import GymsMap from '@/components/GymsMap';
 import type { Gym } from '@/lib/types';
 
 export default async function GymsPage() {
@@ -22,8 +21,6 @@ export default async function GymsPage() {
             <p>Pick a location to see who trains there.</p>
           </div>
         </div>
-
-        <GymsMap gyms={list} />
 
         <div className="gym-grid" style={{ marginTop: 26 }}>
           {list.map((g) => (
